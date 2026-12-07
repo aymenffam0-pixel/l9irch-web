@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — L9IRCH{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="glass auth-card error-card">
+    <span class="error-code mono">{{ code }}</span>
+    <h1>{{ message }}</h1>
+    <p class="muted">تحقق من الرابط أو عد إلى الصفحة الرئيسية.</p>
+    <a class="btn btn-primary" href="{{ url_for('landing') }}">العودة للرئيسية</a>
+  </div>
+</section>
+{% endblock %}

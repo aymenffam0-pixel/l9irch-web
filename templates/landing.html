@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}L9IRCH — {{ t('hero_title_2') }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <div class="eyebrow">
+        <span class="pulse {{ 'is-live' if online else 'is-warn' }}"></span>
+        {{ 'L9IRCH CORE · ' ~ t('state_online') if online else ('L9IRCH CORE · ' ~ t('state_maintenance') if maintenance else 'L9IRCH CORE · ' ~ t('state_standby')) }}
+      </div>
+      <h1>{{ t('hero_title_1') }} <span class="grad">{{ t('hero_title_2') }}</span><br>{{ t('hero_title_3') }}</h1>
+      <p class="lead">{{ t('hero_lead') }}</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('portal') }}">{{ t('hero_cta_activate') }}</a>
+        <a class="btn btn-ghost btn-lg" href="{{ telegram_url }}" target="_blank" rel="noopener">{{ t('hero_cta_telegram') }}</a>
+      </div>
+      <div class="hero-points">
+        <span>{{ t('hero_point_1') }}</span>
+        <span>{{ t('hero_point_2') }}</span>
+        <span>{{ t('hero_point_3') }}</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="glass console-card">
+        <div class="console-top">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="mono muted">l9irch://core</span>
+          <span class="chip chip-live">{{ t('state_online') if online else t('state_standby') }}</span>
+        </div>
+        <div class="console-body">
+          <div class="console-row">
+            <span class="muted">feature</span>
+            <span class="mono">ASSEMBLY</span>
+            <span class="chip {{ 'chip-live' if features and features[0]['running'] else 'chip-muted' }}">
+              {{ 'RUNNING' if features and features[0]['running'] else 'STOPPED' }}
+            </span>
+          </div>
+          <div class="console-row">
+            <span class="muted">port</span>
+            <span class="mono">{{ features[0]['port'] if features else '—' }}</span>
+            <span class="mono muted">TLS · MITM</span>
+          </div>
+          <div class="console-row">
+            <span class="muted">active ips</span>
+            <span class="mono">{{ stats['ips_active'] }}</span>
+            <span class="mono muted">/ {{ stats['keys_total'] }} keys</span>
+          </div>
+          <div class="console-divider"></div>
+          <div class="signal">
+            <span class="signal-label">SIGNAL</span>
+            <span class="bars"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="mono">99.9%</span>
+          </div>
+          <div class="console-foot mono">handshake · ready · encrypted</div>
+        </div>
+      </div>
+      <div class="floating-card glass">
+        <span class="floating-icon">⚡</span>
+        <div>
+          <strong>{{ t('feature_instant_title') }}</strong>
+          <small class="muted">Key → IP → Connect</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="stats-strip">
+  <div class="container stats-grid">
+    <div class="stat">
+      <span class="stat-value mono">{{ stats['keys_total'] }}</span>
+      <span class="stat-label">{{ t('stats_keys') }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value mono">{{ stats['ips_active'] }}</span>
+      <span class="stat-label">{{ t('stats_ips') }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value mono">{{ stats['resellers'] }}</span>
+      <span class="stat-label">{{ t('stats_resellers') }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value mono">{{ stats['features'] }}</span>
+      <span class="stat-label">{{ t('stats_features') }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">{{ t('features_eyebrow') }}</span>
+      <h2>{{ t('features_title') }}</h2>
+      <p class="muted">{{ t('features_lead') }}</p>
+    </div>
+    <div class="feature-grid">
+      <article class="glass feature-card">
+        <span class="feature-icon">⚡</span>
+        <h3>{{ t('feature_speed_title') }}</h3>
+        <p>{{ t('feature_speed_desc') }}</p>
+      </article>
+      <article class="glass feature-card">
+        <span class="feature-icon">🛡</span>
+        <h3>{{ t('feature_security_title') }}</h3>
+        <p>{{ t('feature_security_desc') }}</p>
+      </article>
+      <article class="glass feature-card">
+        <span class="feature-icon">🔑</span>
+        <h3>{{ t('feature_instant_title') }}</h3>
+        <p>{{ t('feature_instant_desc') }}</p>
+      </article>
+      <article class="glass feature-card">
+        <span class="feature-icon">📊</span>
+        <h3>{{ t('feature_tracking_title') }}</h3>
+        <p>{{ t('feature_tracking_desc') }}</p>
+      </article>
+      <article class="glass feature-card">
+        <span class="feature-icon">📄</span>
+        <h3>{{ t('feature_cert_title') }}</h3>
+        <p>{{ t('feature_cert_desc') }}</p>
+      </article>
+      <article class="glass feature-card">
+        <span class="feature-icon">💬</span>
+        <h3>{{ t('feature_support_title') }}</h3>
+        <p>{{ t('feature_support_desc') }}</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">{{ t('how_eyebrow') }}</span>
+      <h2>{{ t('how_title') }}</h2>
+    </div>
+    <div class="steps">
+      <div class="step glass">
+        <span class="step-num mono">01</span>
+        <h3>{{ t('step_1_title') }}</h3>
+        <p>{{ t('step_1_desc') }}</p>
+      </div>
+      <div class="step glass">
+        <span class="step-num mono">02</span>
+        <h3>{{ t('step_2_title') }}</h3>
+        <p>{{ t('step_2_desc') }}</p>
+      </div>
+      <div class="step glass">
+        <span class="step-num mono">03</span>
+        <h3>{{ t('step_3_title') }}</h3>
+        <p>{{ t('step_3_desc') }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="plans">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">{{ t('plans_eyebrow') }}</span>
+      <h2>{{ t('plans_title') }}</h2>
+      <p class="muted">{{ t('plans_lead') }}</p>
+    </div>
+    <div class="plans">
+      <article class="glass plan">
+        <span class="plan-tag">STARTER</span>
+        <h3>{{ t('plan_1_title') }}</h3>
+        <p class="plan-price">{{ t('plan_1_desc') }}</p>
+        <ul>
+          <li>{{ t('plan_feature_key') }}</li>
+          <li>{{ t('plan_feature_ip') }}</li>
+          <li>{{ t('plan_feature_support') }}</li>
+        </ul>
+        <a class="btn btn-ghost" href="{{ telegram_url }}" target="_blank" rel="noopener">{{ t('plan_cta') }}</a>
+      </article>
+      <article class="glass plan plan-featured">
+        <span class="plan-tag">POPULAR</span>
+        <h3>{{ t('plan_2_title') }}</h3>
+        <p class="plan-price">{{ t('plan_2_desc') }}</p>
+        <ul>
+          <li>{{ t('plan_feature_key') }}</li>
+          <li>{{ t('plan_feature_ip') }}</li>
+          <li>{{ t('plan_feature_priority') }}</li>
+        </ul>
+        <a class="btn btn-primary" href="{{ telegram_url }}" target="_blank" rel="noopener">{{ t('plan_cta') }}</a>
+      </article>
+      <article class="glass plan">
+        <span class="plan-tag">PRO</span>
+        <h3>{{ t('plan_3_title') }}</h3>
+        <p class="plan-price">{{ t('plan_3_desc') }}</p>
+        <ul>
+          <li>{{ t('plan_feature_key') }}</li>
+          <li>{{ t('plan_feature_ip') }}</li>
+          <li>{{ t('plan_feature_direct') }}</li>
+        </ul>
+        <a class="btn btn-ghost" href="{{ telegram_url }}" target="_blank" rel="noopener">{{ t('plan_cta') }}</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="glass status-panel">
+      <div>
+        <span class="eyebrow">{{ t('status_eyebrow') }}</span>
+        <h2>{{ t('status_online_title') if online else (t('status_maintenance_title') if maintenance else t('status_idle_title')) }}</h2>
+        <p class="muted">{{ t('status_online_desc') if online else (t('status_maintenance_desc') if maintenance else t('status_idle_desc')) }}</p>
+      </div>
+      <div class="status-list">
+        {% for f in features %}
+          <div class="status-row">
+            <span class="status-dot {{ 'is-live' if f['running'] else 'is-idle' }}"></span>
+            <span>{{ f['name'] }}</span>
+            <span class="mono muted">:{{ f['port'] }}</span>
+            <span class="chip {{ 'chip-live' if f['running'] else 'chip-muted' }}">{{ t('status_up') if f['running'] else t('status_down') }}</span>
+          </div>
+        {% else %}
+          <p class="muted">—</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">{{ t('faq_eyebrow') }}</span>
+      <h2>{{ t('faq_title') }}</h2>
+    </div>
+    <div class="faq">
+      <details class="glass">
+        <summary>{{ t('faq_q1') }}</summary>
+        <p>{{ t('faq_a1') }}</p>
+      </details>
+      <details class="glass">
+        <summary>{{ t('faq_q2') }}</summary>
+        <p>{{ t('faq_a2') }}</p>
+      </details>
+      <details class="glass">
+        <summary>{{ t('faq_q3') }}</summary>
+        <p>{{ t('faq_a3') }}</p>
+      </details>
+      <details class="glass">
+        <summary>{{ t('faq_q4') }}</summary>
+        <p>{{ t('faq_a4') }}</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="glass cta-banner">
+      <div>
+        <span class="eyebrow">{{ t('cta_eyebrow') }}</span>
+        <h2>{{ t('cta_title') }}</h2>
+        <p class="muted">{{ t('cta_desc') }}</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('portal') }}">{{ t('cta_portal') }}</a>
+        <a class="btn btn-ghost btn-lg" href="{{ telegram_url }}" target="_blank" rel="noopener">{{ t('telegram') }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

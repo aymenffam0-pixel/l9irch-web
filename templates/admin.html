@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% block title %}لوحة الإدارة — L9IRCH{% endblock %}
+
+{% block content %}
+<section class="page-head page-head-row">
+  <div class="container page-head-row-inner">
+    <div>
+      <span class="eyebrow">OWNER DASHBOARD</span>
+      <h1>لوحة <span class="grad">الإدارة</span></h1>
+      <p class="muted">إدارة المفاتيح، الـ IPs، البائعين، وحالة الخدمة.</p>
+    </div>
+    <form method="post" action="{{ url_for('admin_logout') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">تسجيل الخروج</button>
+    </form>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    {% if maintenance %}
+      <div class="alert alert-warn"><strong>الصيانة مفعّلة:</strong> الاشتراكات مجمّدة حالياً.</div>
+    {% endif %}
+
+    <div class="admin-stats">
+      <div class="glass admin-stat">
+        <span class="muted">إجمالي المفاتيح</span>
+        <strong class="mono">{{ stats['keys_total'] }}</strong>
+        <small class="muted">{{ stats['keys_unused'] }} متاح · {{ stats['keys_used'] }} مستخدم</small>
+      </div>
+      <div class="glass admin-stat">
+        <span class="muted">IP نشط</span>
+        <strong class="mono">{{ stats['ips_active'] }}</strong>
+        <small class="muted">من {{ stats['ips_total'] }} إجمالي</small>
+      </div>
+      <div class="glass admin-stat">
+        <span class="muted">البائعون</span>
+        <strong class="mono">{{ stats['resellers'] }}</strong>
+        <small class="muted">{{ stats['resellers_total'] }} إجمالي</small>
+      </div>
+      <div class="glass admin-stat">
+        <span class="muted">الزوار</span>
+        <strong class="mono">{{ stats['visitors'] }}</strong>
+        <small class="muted">{{ stats['visitors_today'] }} اليوم</small>
+      </div>
+      <div class="glass admin-stat">
+        <span class="muted">الطلبات 24س</span>
+        <strong class="mono">{{ stats['logs']['24h'] }}</strong>
+        <small class="muted">{{ stats['logs']['total'] }} إجمالي</small>
+      </div>
+    </div>
+
+    <div class="glass panel">
+      <div class="panel-head">
+        <span class="panel-icon">🖥</span>
+        <div>
+          <h2>حالة الـ Features</h2>
+          <p class="muted">التشغيل والإيقاف من بوت التلجرام.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Feature</th><th>المنفذ</th><th>الحالة</th><th>الحمولة</th></tr>
+          </thead>
+          <tbody>
+            {% for f in features %}
+              <tr>
+                <td class="mono">{{ f['name'] }}</td>
+                <td class="mono">{{ f['port'] }}</td>
+                <td>
+                  <span class="chip {{ 'chip-live' if f['running'] else 'chip-muted' }}">
+                    {{ 'RUNNING' if f['running'] else 'STOPPED' }}
+                  </span>
+                </td>
+                <td class="mono muted">{{ f['payload'] }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="muted">لا توجد Features.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tabs" id="adminTabs">
+      <button class="tab is-active" data-tab="keys" type="button">المفاتيح</button>
+      <button class="tab" data-tab="ips" type="button">العناوين</button>
+      <button class="tab" data-tab="resellers" type="button">البائعون</button>
+      <button class="tab" data-tab="logs" type="button">السجلات</button>
+      <button class="tab" data-tab="visitors" type="button">الزوار</button>
+    </div>
+
+    <section class="tab-panel is-active" data-panel="keys" id="keys">
+      {% if generated %}
+        <div class="alert alert-success">
+          <strong>تم إنشاء المفاتيح:</strong>
+          <div class="generated-list">
+            {% for code in generated %}
+              <div class="key-row">
+                <code class="mono">{{ code }}</code>
+                <button class="icon-btn" type="button" data-copy="{{ code }}" title="نسخ">⧉</button>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">➕</span>
+          <div>
+            <h2>إنشاء مفاتيح</h2>
+            <p class="muted">اختر المدة والعدد. الحد الأقصى 25 في المرة.</p>
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('admin_generate') }}" class="form form-inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <label class="field">
+            <span>المدة</span>
+            <select name="duration">
+              {% for label, seconds in durations %}
+                <option value="{{ seconds }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field field-sm">
+            <span>العدد</span>
+            <input class="mono" type="number" name="count" value="1" min="1" max="25">
+          </label>
+          <button class="btn btn-primary" type="submit">إنشاء</button>
+        </form>
+      </div>
+
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">🔑</span>
+          <div>
+            <h2>آخر المفاتيح</h2>
+            <p class="muted">{{ keys|length }} مفتاح معروض.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>المفتاح</th><th>الحالة</th><th>المدة</th><th>الـ IP</th><th>UID</th><th>أُنشئ</th><th>إجراءات</th></tr>
+            </thead>
+            <tbody>
+              {% for row in keys %}
+                <tr>
+                  <td>
+                    <span class="mono key-cell">{{ row['key_code'] }}</span>
+                    <button class="icon-btn" type="button" data-copy="{{ row['key_code'] }}" title="نسخ">⧉</button>
+                  </td>
+                  <td><span class="chip chip-{{ status_class(row['status']) }}">{{ status_label(row['status']) }}</span></td>
+                  <td class="mono">{{ row['duration_sec']|duration }}</td>
+                  <td class="mono">{{ row['used_by_ip'] or '—' }}</td>
+                  <td class="mono">{{ row['used_by_uid'] or '—' }}</td>
+                  <td class="mono muted">{{ row['created_at'] or '—' }}</td>
+                  <td>
+                    <div class="row-actions">
+                      {% if row['status'] != 'banned' %}
+                        <form method="post" action="{{ url_for('admin_key_action', code=row['key_code'], action='ban') }}">
+                          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                          <button class="btn btn-xs btn-ghost" type="submit">حظر</button>
+                        </form>
+                      {% endif %}
+                      {% if row['status'] in ('used', 'expired') %}
+                        <form method="post" action="{{ url_for('admin_key_action', code=row['key_code'], action='reset') }}">
+                          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                          <button class="btn btn-xs btn-ghost" type="submit">إعادة</button>
+                        </form>
+                      {% endif %}
+                      <form method="post" action="{{ url_for('admin_key_action', code=row['key_code'], action='delete') }}"
+                            onsubmit="return confirm('حذف هذا المفتاح نهائياً؟')">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <button class="btn btn-xs btn-danger" type="submit">حذف</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="7" class="muted">لا توجد مفاتيح بعد.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="ips" id="ips">
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">🌐</span>
+          <div>
+            <h2>عناوين IP</h2>
+            <p class="muted">العناوين المرتبطة بالمفاتيح.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>IP</th><th>الحالة</th><th>المفتاح</th><th>ينتهي</th><th>المتبقي</th><th>إجراء</th></tr>
+            </thead>
+            <tbody>
+              {% for row in ips %}
+                <tr>
+                  <td class="mono">{{ row['ip'] }}</td>
+                  <td><span class="chip chip-{{ status_class(row['status']) }}">{{ status_label(row['status']) }}</span></td>
+                  <td class="mono muted">{{ row['key_used'] or '—' }}</td>
+                  <td class="mono">{{ row['expires_at']|ts if row['expires_at'] else '—' }}</td>
+                  <td class="mono">{{ row['expires_at']|remaining if row['expires_at'] else '—' }}</td>
+                  <td>
+                    <form method="post" action="{{ url_for('admin_ip_revoke', ip=row['ip']) }}"
+                          onsubmit="return confirm('حذف هذا الـ IP؟')">
+                      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                      <button class="btn btn-xs btn-danger" type="submit">حذف</button>
+                    </form>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="6" class="muted">لا توجد عناوين.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="resellers" id="resellers">
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">🤝</span>
+          <div>
+            <h2>إضافة بائع</h2>
+            <p class="muted">يمنح البائع صلاحية إنشاء المفاتيح من البوت.</p>
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('admin_reseller_add') }}" class="form form-inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <label class="field grow">
+            <span>معرّف تيليجرام</span>
+            <input class="mono" type="text" name="uid" placeholder="123456789" inputmode="numeric" required>
+          </label>
+          <label class="field">
+            <span>اسم البائع</span>
+            <input type="text" name="username" placeholder="optional" maxlength="64">
+          </label>
+          <label class="field field-sm">
+            <span>المدة (يوم)</span>
+            <input class="mono" type="number" name="days" value="30" min="1" max="365">
+          </label>
+          <button class="btn btn-primary" type="submit">إضافة</button>
+        </form>
+      </div>
+
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">📋</span>
+          <div>
+            <h2>البائعون الحاليون</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>UID</th><th>الاسم</th><th>ينتهي</th><th>المتبقي</th><th>إجراء</th></tr>
+            </thead>
+            <tbody>
+              {% for row in resellers %}
+                <tr>
+                  <td class="mono">{{ row['telegram_id'] }}</td>
+                  <td>{{ row['username'] or '—' }}</td>
+                  <td class="mono">{{ row['expires_at']|ts }}</td>
+                  <td class="mono">{{ row['expires_at']|remaining }}</td>
+                  <td>
+                    <form method="post" action="{{ url_for('admin_reseller_remove', uid=row['telegram_id']) }}"
+                          onsubmit="return confirm('حذف هذا البائع؟')">
+                      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                      <button class="btn btn-xs btn-danger" type="submit">حذف</button>
+                    </form>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5" class="muted">لا يوجد بائعون.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="logs" id="logs">
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">📜</span>
+          <div>
+            <h2>آخر السجلات</h2>
+            <p class="muted">أحدث 30 طلباً على البروكسي.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>الوقت</th><th>IP</th><th>الإجراء</th><th>Feature</th><th>الكود</th></tr>
+            </thead>
+            <tbody>
+              {% for row in logs %}
+                <tr>
+                  <td class="mono muted">{{ row['timestamp'] }}</td>
+                  <td class="mono">{{ row['client_ip'] or '—' }}</td>
+                  <td class="mono">{{ row['action'] }}</td>
+                  <td class="mono">{{ row['feature'] or '—' }}</td>
+                  <td class="mono">{{ row['status_code'] }}</td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5" class="muted">لا توجد سجلات.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="visitors" id="visitors">
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">👥</span>
+          <div>
+            <h2>الزوار</h2>
+            <p class="muted">آخر من تفاعل مع البوت.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>UID</th><th>الاسم</th><th>Username</th><th>آخر ظهور</th></tr>
+            </thead>
+            <tbody>
+              {% for row in visitors %}
+                <tr>
+                  <td class="mono">{{ row['telegram_id'] }}</td>
+                  <td>{{ row['first_name'] or '—' }}</td>
+                  <td class="mono">{{ row['username'] or '—' }}</td>
+                  <td class="mono muted">{{ row['last_seen'] }}</td>
+                </tr>
+              {% else %}
+                <tr><td colspan="4" class="muted">لا يوجد زوار.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

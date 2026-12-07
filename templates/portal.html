@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ t('portal_title') }} — L9IRCH{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">{{ t('portal_eyebrow') }}</span>
+    <h1><span class="grad">{{ t('portal_title') }}</span></h1>
+    <p class="lead">{{ t('portal_lead') }}</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    {% if maintenance %}
+      <div class="alert alert-warn">{{ t('maintenance_alert') }}</div>
+    {% endif %}
+    {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <div class="portal-grid">
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">🔑</span>
+          <div>
+            <h2>{{ t('activate_title') }}</h2>
+            <p class="muted">{{ t('activate_desc') }}</p>
+          </div>
+        </div>
+
+        <form method="post" action="{{ url_for('portal_action') }}" class="form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="activate">
+
+          <label class="field">
+            <span>{{ t('key_label') }}</span>
+            <input class="mono" type="text" name="key" placeholder="L9IRCH-HERE-XXXX-XXXX-XXXX"
+                   value="{{ submitted_key or '' }}" autocomplete="off" spellcheck="false" required>
+          </label>
+
+          <label class="field">
+            <span>{{ t('ip_label') }}</span>
+            <div class="input-row">
+              <input class="mono" type="text" name="ip" id="ipInput" placeholder="203.0.113.10"
+                     autocomplete="off" spellcheck="false" required>
+              <button class="btn btn-ghost btn-sm" type="button" id="detectIp">{{ t('detect_ip') }}</button>
+            </div>
+            <small class="hint">{{ t('ip_hint') }}</small>
+          </label>
+
+          <label class="field">
+            <span>{{ t('uid_label') }}</span>
+            <input class="mono" type="text" name="uid" placeholder="123456789" inputmode="numeric"
+                   autocomplete="off" spellcheck="false">
+            <small class="hint">{{ t('uid_hint') }}</small>
+          </label>
+
+          <button class="btn btn-primary btn-block" type="submit">{{ t('activate_button') }}</button>
+        </form>
+
+        <div class="divider"><span>{{ t('or') }}</span></div>
+
+        <form method="post" action="{{ url_for('portal_action') }}" class="form form-inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="status">
+          <label class="field grow">
+            <span>{{ t('status_label') }}</span>
+            <input class="mono" type="text" name="key" placeholder="{{ t('status_placeholder') }}"
+                   autocomplete="off" spellcheck="false" required>
+          </label>
+          <button class="btn btn-ghost" type="submit">{{ t('check_button') }}</button>
+        </form>
+      </div>
+
+      <div class="portal-side">
+        {% if result %}
+          <div class="glass panel result-card">
+            <div class="result-head">
+              <span class="chip chip-{{ result['status_class'] }}">{{ result['status_label'] }}</span>
+              <span class="mono muted">{{ t('key_status') }}</span>
+            </div>
+            <div class="result-key mono">{{ result['key'] }}</div>
+            <dl class="result-grid">
+              <div>
+                <dt>{{ t('result_ip') }}</dt>
+                <dd class="mono">{{ result['ip'] or '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('result_expires') }}</dt>
+                <dd class="mono">{{ result['expires_at']|ts if result['expires_at'] else '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('result_remaining') }}</dt>
+                <dd class="mono">{{ result['expires_at']|remaining if result['expires_at'] else result['duration']|duration }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('result_duration') }}</dt>
+                <dd class="mono">{{ result['duration']|duration }}</dd>
+              </div>
+            </dl>
+            {% if result['status'] == 'unused' %}
+              <p class="hint">{{ t('result_unused_hint') }}</p>
+            {% elif result['ip_status'] == 'ACTIVE' %}
+              <p class="hint">{{ t('result_active_hint') }}</p>
+            {% elif result['ip_status'] == 'EXPIRED' %}
+              <p class="hint">{{ t('result_expired_hint') }}</p>
+            {% elif result['ip_status'] == 'BANNED' %}
+              <p class="hint">{{ t('result_banned_hint') }}</p>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="glass panel reminder-card">
+            <span class="panel-icon">🎮</span>
+            <h3>{{ t('reminder_title') }}</h3>
+            <p>{{ t('reminder_text') }}</p>
+            <span class="chip chip-muted">{{ t('reminder_chip') }}</span>
+          </div>
+        {% endif %}
+
+        {% if demo_keys %}
+          <div class="glass panel demo-card">
+            <div class="panel-head">
+              <span class="panel-icon">🧪</span>
+              <div>
+                <h3>{{ t('demo_keys_title') }}</h3>
+                <p class="muted">{{ t('demo_keys_desc') }}</p>
+              </div>
+            </div>
+            <div class="key-list">
+              {% for key in demo_keys %}
+                <div class="key-row">
+                  <code class="mono">{{ key }}</code>
+                  <button class="icon-btn" type="button" data-copy="{{ key }}" title="Copy">⧉</button>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="glass panel">
+          <div class="panel-head">
+            <span class="panel-icon">📄</span>
+            <div>
+              <h3>{{ t('cert_title') }}</h3>
+              <p class="muted">{{ t('cert_desc') }}</p>
+            </div>
+          </div>
+          <a class="btn btn-ghost btn-block" href="{{ url_for('download_cert') }}">{{ t('cert_button') }}</a>
+        </div>
+
+        <div class="glass panel mini-steps">
+          <h3>{{ t('before_title') }}</h3>
+          <ol>
+            <li>{{ t('before_1') }}</li>
+            <li>{{ t('before_2') }}</li>
+            <li>{{ t('before_3') }}</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

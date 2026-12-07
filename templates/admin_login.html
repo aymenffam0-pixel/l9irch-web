@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ t('login_title') }} — L9IRCH{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+  <div class="glass auth-card">
+    <div class="auth-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M5 24s7-12 19-12 19 12 19 12-7 12-19 12S5 24 5 24Z" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24" cy="24" r="6" fill="currentColor"/></svg>
+    </div>
+    <span class="eyebrow">{{ t('login_eyebrow') }}</span>
+    <h1><span class="grad">{{ t('login_title') }}</span></h1>
+    <p class="muted">{{ t('login_sub') }}</p>
+
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+    <form method="post" class="form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="field">
+        <span>{{ t('login_password') }}</span>
+        <input type="password" name="password" placeholder="••••••••" autocomplete="current-password" required autofocus>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">{{ t('login_button') }}</button>
+    </form>
+
+    {% if is_demo %}
+      <div class="alert alert-info">
+        {{ t('login_demo') }} <code class="mono">l9irch-admin</code>
+      </div>
+    {% endif %}
+
+    <a class="back-link" href="{{ url_for('landing') }}">← {{ t('login_back') }}</a>
+  </div>
+</section>
+{% endblock %}

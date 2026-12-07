@@ -1,0 +1,35 @@
+<div class="lang-overlay" id="langOverlay" role="dialog" aria-modal="true" aria-labelledby="langTitle">
+  <div class="glass lang-card">
+    <div class="lang-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M5 24s7-12 19-12 19 12 19 12-7 12-19 12S5 24 5 24Z" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24" cy="24" r="6" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-text">L9IRCH<span>PROXY</span></span>
+    </div>
+
+    <h2 id="langTitle">{{ t('lang_title') }}</h2>
+    <p class="muted">{{ t('lang_sub') }}</p>
+
+    <form method="post" action="{{ url_for('set_language') }}" class="lang-options">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button class="lang-btn" type="submit" name="lang" value="en">
+        <span class="lang-code mono">EN</span>
+        <span class="lang-name">English</span>
+        <span class="lang-arrow">→</span>
+      </button>
+      <button class="lang-btn" type="submit" name="lang" value="ar">
+        <span class="lang-code mono">AR</span>
+        <span class="lang-name">العربية</span>
+        <span class="lang-arrow">→</span>
+      </button>
+      <button class="lang-btn" type="submit" name="lang" value="vn">
+        <span class="lang-code mono">VN</span>
+        <span class="lang-name">Tiếng Việt</span>
+        <span class="lang-arrow">→</span>
+      </button>
+    </form>
+
+    <small class="muted lang-once">{{ t('lang_once') }}</small>
+  </div>
+</div>
