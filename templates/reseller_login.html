@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}دخول البائع — L9IRCH{% endblock %}
+{% block content %}
+<section class="section section-tight">
+  <div class="container">
+    <div class="glass panel auth-card">
+      <div class="panel-head">
+        <span class="panel-icon">🤝</span>
+        <div>
+          <span class="eyebrow">RESELLER ACCESS</span>
+          <h1>لوحة <span class="grad">البائع</span></h1>
+          <p class="muted">أدخل معرّف تيليجرام ورمز الدخول اللي أعطاك إياه المالك.</p>
+        </div>
+      </div>
+
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+      <form method="post" action="{{ url_for('reseller_login') }}" class="form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>معرّف تيليجرام (UID)</span>
+          <input class="mono" type="text" name="uid" value="{{ uid }}" placeholder="123456789" inputmode="numeric" required>
+        </label>
+        <label class="field">
+          <span>رمز الدخول</span>
+          <input class="mono" type="text" name="token" placeholder="رمز من 20 حرف" required>
+        </label>
+        <button class="btn btn-primary" type="submit">دخول</button>
+      </form>
+
+      <div class="alert alert-info">
+        عندك رابط جاهز؟ افتحه مباشرة وسيتم تسجيل الدخول تلقائياً.
+        الرابط موجود في <strong>لوحة الإدارة ← البائعون</strong>.
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
