@@ -235,6 +235,7 @@ def admin_data() -> dict:
         "visitors": db.list_visitors(12),
         "logs": db.list_logs(30),
         "durations": db.DURATION_OPTIONS,
+        "prices": {int(p["duration_sec"]): int(p["price_cents"]) for p in db.list_prices()},
         "maintenance": db.maintenance_active(),
     }
 
@@ -518,36 +519,114 @@ def admin_reseller_remove(uid: str):
     return redirect(url_for("admin") + "#resellers")
 
 
+@app.post("/admin/seller/create")
+@admin_required
+def admin_seller_create():
+    require_csrf()
+    uid = request.form.get("uid", "").strip()
+    username = re.sub(r"[^a-zA-Z0-9_.-]", "", request.form.get("login_user", "").strip().lower())
+    password = request.form.get("password", "")
+    if not uid.isdigit() or len(username) < 3 or len(password) < 4:
+        flash("بيانات الحساب غير صالحة.", "error")
+        return redirect(url_for("admin") + "#resellers")
+    try:
+        dollars = float(request.form.get("balance", "0").replace(",", "."))
+        days = int(request.form.get("days", "30"))
+    except ValueError:
+        flash("الرصيد أو المدة غير صالحين.", "error")
+        return redirect(url_for("admin") + "#resellers")
+    if dollars < 0 or not 1 <= days <= 365:
+        flash("الرصيد أو المدة غير صالحين.", "error")
+        return redirect(url_for("admin") + "#resellers")
+    existing = db.get_reseller_by_login(username)
+    if existing and str(existing["telegram_id"]) != uid:
+        flash("اسم المستخدم مستخدم من بائع آخر.", "error")
+        return redirect(url_for("admin") + "#resellers")
+    db.create_reseller_account(
+        int(uid), username, password, int(round(dollars * 100)), days,
+        request.form.get("telegram_username", "").strip()[:64],
+    )
+    flash(f"تم إنشاء حساب البائع {username} برصيد {dollars:.2f}$.", "success")
+    return redirect(url_for("admin") + "#resellers")
+
+
+@app.post("/admin/seller/<uid>/balance")
+@admin_required
+def admin_seller_balance(uid: str):
+    require_csrf()
+    if not uid.isdigit():
+        abort(400)
+    try:
+        dollars = float(request.form.get("balance", "-1").replace(",", "."))
+    except ValueError:
+        flash("رقم غير صالح.", "error")
+        return redirect(url_for("admin") + "#resellers")
+    if dollars < 0:
+        flash("رقم غير صالح.", "error")
+        return redirect(url_for("admin") + "#resellers")
+    db.set_reseller_balance(int(uid), int(round(dollars * 100)))
+    flash(f"تم ضبط رصيد البائع {uid} إلى {dollars:.2f}$.", "success")
+    return redirect(url_for("admin") + "#resellers")
+
+
+@app.post("/admin/price")
+@admin_required
+def admin_price():
+    require_csrf()
+    try:
+        seconds = int(request.form.get("duration", "0"))
+        dollars = float(request.form.get("price", "-1").replace(",", "."))
+    except ValueError:
+        flash("قيمة غير صالحة.", "error")
+        return redirect(url_for("admin") + "#resellers")
+    if seconds <= 0 or dollars < 0:
+        flash("قيمة غير صالحة.", "error")
+        return redirect(url_for("admin") + "#resellers")
+    db.set_price(seconds, int(round(dollars * 100)))
+    flash("تم تحديث السعر — البوت والموقع يستخدمان القيمة نفسها.", "success")
+    return redirect(url_for("admin") + "#resellers")
+
+
 # ─── reseller panel ──────────────────────────────────────────────────────────
 
 @app.route("/reseller/login", methods=["GET", "POST"])
 def reseller_login():
-    uid = (request.args.get("uid") or request.form.get("uid") or "").strip()
-    token = (request.args.get("token") or request.form.get("token") or "").strip()
     error = None
+    username = ""
 
     if session.get("reseller_uid") and reseller_active(session["reseller_uid"]):
         return redirect(url_for("reseller"))
 
-    if uid or token:
-        if request.method == "POST":
-            require_csrf()
-        expected = reseller_token(uid) if uid.isdigit() else ""
-        if not uid.isdigit():
-            error = "معرّف البائع يجب أن يكون أرقاماً."
-        elif not token or not hmac.compare_digest(token, expected):
-            error = "رابط الدخول غير صالح. اطلب رابطاً جديداً من المالك."
-        elif not reseller_active(uid):
-            error = "صلاحية البائع غير موجودة أو منتهية."
+    if request.method == "POST":
+        require_csrf()
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        row = db.reseller_login(username, password)
+        if not row:
+            time.sleep(0.35)
+            error = "اسم المستخدم أو كلمة المرور غير صحيحة."
         else:
             session.clear()
-            session["reseller_uid"] = uid
+            session["reseller_uid"] = str(row["telegram_id"])
             session.permanent = True
             session["_csrf"] = secrets.token_urlsafe(32)
             flash("تم تسجيل دخول البائع.", "success")
             return redirect(url_for("reseller"))
+    else:
+        # Legacy magic link from the admin table (still works if needed).
+        uid = request.args.get("uid", "").strip()
+        token = request.args.get("token", "").strip()
+        if uid and token and uid.isdigit():
+            if hmac.compare_digest(token, reseller_token(uid)) and reseller_active(uid):
+                session.clear()
+                session["reseller_uid"] = uid
+                session.permanent = True
+                session["_csrf"] = secrets.token_urlsafe(32)
+                flash("تم تسجيل دخول البائع.", "success")
+                return redirect(url_for("reseller"))
+            error = "رابط الدخول غير صالح."
 
-    return render_template("reseller_login.html", error=error, uid=uid)
+    return render_template("reseller_login.html", error=error, username=username)
 
 
 @app.post("/reseller/logout")
@@ -565,6 +644,7 @@ def reseller():
     uid = session["reseller_uid"]
     row = db.get_reseller(uid) or {}
     generated = session.pop("reseller_generated", [])
+    prices = {int(p["duration_sec"]): int(p["price_cents"]) for p in db.list_prices()}
     return render_template(
         "reseller.html",
         uid=uid,
@@ -573,6 +653,8 @@ def reseller():
         stats=db.stats(),
         generated=generated,
         durations=db.DURATION_OPTIONS,
+        prices=prices,
+        cooldown=db.reseller_cooldown(uid),
         maintenance=db.maintenance_active(),
     )
 
@@ -584,17 +666,18 @@ def reseller_generate():
     uid = session["reseller_uid"]
     try:
         seconds = int(request.form.get("duration", "2592000"))
-        count = int(request.form.get("count", "1"))
     except ValueError:
         flash("قيمة غير صالحة.", "error")
         return redirect(url_for("reseller"))
-    if seconds <= 0 or count < 1:
-        flash("المدة أو العدد غير صالح.", "error")
+    if seconds <= 0:
+        flash("المدة غير صالحة.", "error")
         return redirect(url_for("reseller"))
-    count = min(count, 10)
-    codes = [db.create_key(seconds, uid) for _ in range(count)]
-    session["reseller_generated"] = codes
-    flash(f"تم إنشاء {len(codes)} مفتاح.", "success")
+    code, error = db.reseller_create_key(uid, seconds)
+    if error:
+        flash(f"تعذر الإنشاء: {error}", "error")
+        return redirect(url_for("reseller"))
+    session["reseller_generated"] = [code]
+    flash("تم إنشاء مفتاح وخصم سعره من رصيدك.", "success")
     return redirect(url_for("reseller") + "#keys")
 
 

@@ -139,6 +139,41 @@ class LocalBackend:
         row = self.db.get_reseller(int(uid))
         return dict(row) if row else None
 
+    def get_reseller_by_login(self, username):
+        row = self.db.get_reseller_by_login(username)
+        return dict(row) if row else None
+
+    def reseller_login(self, username, password):
+        row = self.db.reseller_login(username, password)
+        data = dict(row) if row else None
+        if data:
+            data.pop("pass_hash", None)
+        return data
+
+    def reseller_create_key(self, uid, seconds):
+        return self.db.create_reseller_key(int(uid), int(seconds))
+
+    def reseller_cooldown(self, uid):
+        return self.db.cooldown_left(int(uid))
+
+    def list_prices(self):
+        return [
+            {"duration_sec": int(r["duration_sec"]), "price_cents": int(r["price_cents"])}
+            for r in self.db.list_prices()
+        ]
+
+    def set_price(self, seconds, cents):
+        return self.db.set_price(int(seconds), int(cents))
+
+    def create_reseller_account(self, uid, username, password, balance_cents, days, telegram_username=""):
+        return self.db.create_reseller_account(
+            int(uid), username, password, int(balance_cents), int(days) * 86400,
+            0, telegram_username,
+        )
+
+    def set_reseller_balance(self, uid, cents):
+        return self.db.set_reseller_balance(int(uid), int(cents))
+
     def list_visitors(self, limit=12):
         return [dict(row) for row in self.db.list_visitors(limit)]
 
@@ -296,6 +331,62 @@ class RemoteBackend:
 
     def get_reseller(self, uid):
         return self._request("GET", f"/api/resellers/{uid}", allow_404=True)
+
+    def get_reseller_by_login(self, username):
+        try:
+            return self._request(
+                "POST", "/api/reseller/login-check", json={"username": username}
+            )
+        except RuntimeError:
+            return None
+
+    def reseller_login(self, username, password):
+        try:
+            return self._request(
+                "POST", "/api/reseller/login",
+                json={"username": username, "password": password},
+            )
+        except RuntimeError:
+            return None
+
+    def reseller_create_key(self, uid, seconds):
+        try:
+            data = self._request(
+                "POST", "/api/reseller/create-key",
+                json={"uid": str(uid), "duration": int(seconds)},
+            )
+            return data.get("code", ""), ""
+        except RuntimeError as exc:
+            return "", str(exc)
+
+    def reseller_cooldown(self, uid):
+        data = self._request("GET", f"/api/reseller/cooldown/{uid}")
+        return int((data or {}).get("seconds", 0))
+
+    def list_prices(self):
+        return self._request("GET", "/api/prices") or []
+
+    def set_price(self, seconds, cents):
+        return self._request(
+            "POST", "/api/prices",
+            json={"duration": int(seconds), "price_cents": int(cents)},
+        )
+
+    def create_reseller_account(self, uid, username, password, balance_cents, days, telegram_username=""):
+        return self._request(
+            "POST", "/api/admin/reseller/create",
+            json={
+                "uid": str(uid), "username": username, "password": password,
+                "balance_cents": int(balance_cents), "days": int(days),
+                "telegram_username": telegram_username,
+            },
+        )
+
+    def set_reseller_balance(self, uid, cents):
+        return self._request(
+            "POST", f"/api/admin/reseller/{uid}/balance",
+            json={"balance_cents": int(cents)},
+        )
 
     def list_visitors(self, limit=12):
         return self._request("GET", "/api/visitors", params={"limit": limit})
