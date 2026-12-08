@@ -5,7 +5,7 @@
   <div class="container page-head-row-inner">
     <div>
       <span class="eyebrow">RESELLER PANEL</span>
-      <h1>مرحباً <span class="grad">{{ reseller.get('username') or uid }}</span></h1>
+      <h1>مرحباً <span class="grad">{{ reseller.get('login_user') or reseller.get('username') or uid }}</span></h1>
       <p class="muted">
         معرّفك: <span class="mono">{{ uid }}</span> ·
         تنتهي الصلاحية: <span class="mono">{{ reseller.get('expires_at')|ts }}</span>
@@ -24,8 +24,16 @@
     {% if maintenance %}
       <div class="alert alert-warn"><strong>الصيانة مفعّلة:</strong> لا يمكن تفعيل مفاتيح جديدة الآن.</div>
     {% endif %}
+    {% if cooldown %}
+      <div class="alert alert-warn">⏳ كولداون: انتظر <strong class="mono">{{ cooldown }}</strong> ثانية قبل المفتاح التالي.</div>
+    {% endif %}
 
     <div class="stats-grid">
+      <div class="glass admin-stat">
+        <span class="muted">رصيدك</span>
+        <strong class="mono">{{ '%.2f'|format((reseller.get('balance_cents') or 0) / 100) }}$</strong>
+        <small class="muted">يُخصم عند الإنشاء</small>
+      </div>
       <div class="glass admin-stat">
         <span class="muted">مفاتيحك</span>
         <strong class="mono">{{ keys|length }}</strong>
@@ -37,14 +45,9 @@
         <small class="muted">في النظام</small>
       </div>
       <div class="glass admin-stat">
-        <span class="muted">IPs نشطة</span>
-        <strong class="mono">{{ stats['ips_active'] }}</strong>
-        <small class="muted">من {{ stats['ips_total'] }}</small>
-      </div>
-      <div class="glass admin-stat">
-        <span class="muted">حالة الخدمة</span>
-        <strong class="mono">{{ 'ONLINE' if stats['keys_total'] is not none else '—' }}</strong>
-        <small class="muted">L9IRCH core</small>
+        <span class="muted">كولداون</span>
+        <strong class="mono">{{ cooldown }}s</strong>
+        <small class="muted">بين إنشائين</small>
       </div>
     </div>
 
@@ -52,13 +55,13 @@
       <div class="panel-head">
         <span class="panel-icon">🔑</span>
         <div>
-          <h2>إنشاء مفاتيح جديدة</h2>
-          <p class="muted">المفاتيح تُسجَّل باسمك في قاعدة بيانات البوت.</p>
+          <h2>إنشاء مفتاح جديد</h2>
+          <p class="muted">السعر يُخصم فوراً من رصيدك — نفس سعر البوت.</p>
         </div>
       </div>
       {% if generated %}
         <div class="alert alert-success">
-          <strong>تم إنشاء المفاتيح:</strong>
+          <strong>تم إنشاء المفتاح:</strong>
           <div class="generated-list">
             {% for code in generated %}
               <div class="key-row">
@@ -72,18 +75,14 @@
       <form method="post" action="{{ url_for('reseller_generate') }}" class="form form-inline">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <label class="field grow">
-          <span>المدة</span>
+          <span>المدة والسعر</span>
           <select name="duration">
             {% for label, seconds in durations %}
-              <option value="{{ seconds }}">{{ label }}</option>
+              <option value="{{ seconds }}">{{ label }} — {{ '%.2f'|format(prices.get(seconds, 0) / 100) }}$</option>
             {% endfor %}
           </select>
         </label>
-        <label class="field field-sm">
-          <span>العدد</span>
-          <input class="mono" type="number" name="count" value="1" min="1" max="10">
-        </label>
-        <button class="btn btn-primary" type="submit">إنشاء</button>
+        <button class="btn btn-primary" type="submit" {% if cooldown %}disabled{% endif %}>إنشاء مفتاح</button>
       </form>
     </div>
 
@@ -104,7 +103,7 @@
                 <td class="mono">{{ row['duration_sec']|duration }}</td>
                 <td><span class="badge {{ status_class(row['status']) }}">{{ status_label(row['status']) }}</span></td>
                 <td class="mono">{{ row['used_by_ip'] or '—' }}</td>
-                <td class="mono">{{ row['created_at']|ts }}</td>
+                <td class="mono">{{ row['created_at'] }}</td>
               </tr>
             {% else %}
               <tr><td colspan="5" class="muted">ما عندك مفاتيح بعد.</td></tr>

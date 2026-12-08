@@ -256,6 +256,71 @@
 
       <div class="glass panel">
         <div class="panel-head">
+          <span class="panel-icon">🆕</span>
+          <div>
+            <h2>إنشاء حساب بائع</h2>
+            <p class="muted">نفس الحساب يشتغل في البوت (/login) والموقع — رصيد بالدولار.</p>
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('admin_seller_create') }}" class="form form-inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <label class="field field-sm">
+            <span>UID تيليجرام</span>
+            <input class="mono" type="text" name="uid" inputmode="numeric" placeholder="123456789" required>
+          </label>
+          <label class="field">
+            <span>اسم المستخدم</span>
+            <input class="mono" type="text" name="login_user" placeholder="seller1" required>
+          </label>
+          <label class="field">
+            <span>كلمة المرور</span>
+            <input class="mono" type="text" name="password" placeholder="min 4" required>
+          </label>
+          <label class="field field-sm">
+            <span>الرصيد $</span>
+            <input class="mono" type="number" name="balance" value="60" min="0" step="0.01">
+          </label>
+          <label class="field field-sm">
+            <span>الأيام</span>
+            <input class="mono" type="number" name="days" value="30" min="1" max="365">
+          </label>
+          <button class="btn btn-primary" type="submit">إنشاء</button>
+        </form>
+      </div>
+
+      <div class="glass panel">
+        <div class="panel-head">
+          <span class="panel-icon">💵</span>
+          <div>
+            <h2>أسعار المفاتيح</h2>
+            <p class="muted">القيمة نفسها يُستخدم فيها البوت والموقع. بالدولار.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>المدة</th><th>السعر الحالي</th><th>تعديل</th></tr></thead>
+            <tbody>
+              {% for label, seconds in durations %}
+                <tr>
+                  <td>{{ label }}</td>
+                  <td class="mono">{{ '%.2f'|format(prices.get(seconds, 0) / 100) }}$</td>
+                  <td>
+                    <form method="post" action="{{ url_for('admin_price') }}" class="form form-inline">
+                      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                      <input type="hidden" name="duration" value="{{ seconds }}">
+                      <input class="mono" type="number" name="price" step="0.01" min="0" value="{{ '%.2f'|format(prices.get(seconds, 0) / 100) }}">
+                      <button class="btn btn-xs" type="submit">حفظ</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass panel">
+        <div class="panel-head">
           <span class="panel-icon">📋</span>
           <div>
             <h2>البائعون الحاليون</h2>
@@ -264,13 +329,21 @@
         <div class="table-wrap">
           <table class="table">
             <thead>
-              <tr><th>UID</th><th>الاسم</th><th>ينتهي</th><th>المتبقي</th><th>رابط الدخول</th><th>إجراء</th></tr>
+              <tr><th>UID</th><th>الاسم</th><th>الرصيد</th><th>ينتهي</th><th>المتبقي</th><th>رابط الدخول</th><th>إجراء</th></tr>
             </thead>
             <tbody>
               {% for row in resellers %}
                 <tr>
                   <td class="mono">{{ row['telegram_id'] }}</td>
                   <td>{{ row['username'] or '—' }}</td>
+                  <td class="mono">{{ row['expires_at']|ts }}</td>
+                  <td class="mono">
+                    <form method="post" action="{{ url_for('admin_seller_balance', uid=row['telegram_id']) }}" class="form form-inline">
+                      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                      <input class="mono" type="number" name="balance" step="0.01" min="0" value="{{ '%.2f'|format((row['balance_cents'] or 0) / 100) }}">
+                      <button class="btn btn-xs" type="submit">ضبط</button>
+                    </form>
+                  </td>
                   <td class="mono">{{ row['expires_at']|ts }}</td>
                   <td class="mono">{{ row['expires_at']|remaining }}</td>
                   <td>
@@ -285,7 +358,7 @@
                   </td>
                 </tr>
               {% else %}
-                <tr><td colspan="6" class="muted">لا يوجد بائعون.</td></tr>
+                <tr><td colspan="7" class="muted">لا يوجد بائعون.</td></tr>
               {% endfor %}
             </tbody>
           </table>
